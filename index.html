@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة حصر الكميات والمقايسات - المنشآت المائية المصرية</title>
+    <!-- تحميل خط Cairo و Tajawal للوضوح الهندسي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#0f2942',
+                            900: '#091a2c',
+                        },
+                        teal: {
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنسيقات مخصصة للطباعة والمظهر الهندسي */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* تنسيق شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 4px;
+        }
+
+        /* إعدادات الطباعة الرسمية لكشف الحصر */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-full-width {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #334155 !important;
+                padding: 6px 8px !important;
+            }
+            thead {
+                background-color: #e2e8f0 !important;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- رسالة تنبيه عائمة (بديل alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- نافذة تأكيد مخصصة (بديل confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">تأكيد الإجراء</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm leading-relaxed mb-6">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">إلغاء</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-gradient-to-l from-navy-900 via-navy-800 to-teal-900 text-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-teal-500/20 border border-teal-400/30 p-2.5 rounded-xl">
+                        <i data-lucide="waves" class="w-8 h-8 text-teal-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">المكتب الفني لحصر المنشآت المائية</h1>
+                            <span class="hidden sm:inline-block bg-teal-500/20 text-teal-200 border border-teal-400/30 text-xs px-2.5 py-0.5 rounded-full font-semibold">مصر • مواصفات الري</span>
+                        </div>
+                        <p class="text-slate-300 text-xs sm:text-sm mt-0.5">حصر الكميات الهندسية وإعداد المقايسات التقديرية للقناطر والبرابخ والهدارات وتبطين الترع</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="loadDemoProject()" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                        <i data-lucide="folder-plus" class="w-4 h-4 text-teal-300"></i>
+                        <span>تحميل مثال تطبيقي (قنطرة فم)</span>
+                    </button>
+                    <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>تصدير Excel (CSV)</span>
+                    </button>
+                    <button onclick="window.print()" class="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>طباعة كشف الحصر</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ترويسة الطباعة الرسمية (تظهر فقط عند الطباعة) -->
+    <div class="hidden print-only p-6 border-b-2 border-slate-800 mb-4">
+        <div class="flex justify-between items-start">
+            <div>
+                <h2 class="text-lg font-bold">جمهورية مصر العربية - وزارة الموارد المائية والري</h2>
+                <p id="print-authority" class="text-sm font-semibold text-slate-700 mt-1">الإدارة العامة للري</p>
+                <p id="print-project-name" class="text-base font-bold mt-2">المشروع: ---</p>
+            </div>
+            <div class="text-left text-sm space-y-1">
+                <p id="print-canal">المجرى المائي: ---</p>
+                <p id="print-kilo">الموقع (الكيلو): ---</p>
+                <p id="print-date">تاريخ الحصر: ---</p>
+            </div>
+        </div>
+        <h1 class="text-center text-xl font-extrabold mt-4 underline">كشف حصر الكميات والمقايسة التقديرية للأعمال المدنية والمائية</h1>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. بيانات المشروع والموقع المائي -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 no-print">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-5 h-5 text-teal-600"></i>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">بيانات المشروع والمجرى المائي</h2>
+                </div>
+                <span class="text-xs text-slate-400">تُدرج تلقائياً في ترويسة الطباعة والتصدير</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم المشروع / العملية</label>
+                    <input type="text" id="meta-project" placeholder="مثال: إحلال وتجديد قنطرة فم ترعة المنصورية" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 outline-none transition" oninput="syncPrintMetadata()">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم الترعة / المصرف</label>
+                    <input type="text" id="meta-canal" placeholder="مثال: ترعة الإبراهيمية / مصرف بحر البقر" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 outline-none transition" oninput="syncPrintMetadata()">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الموقع (الكيلو / البر)</label>
+                    <input type="text" id="meta-kilo" placeholder="مثال: كم 14.500 - البر الأيمن" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 outline-none transition" oninput="syncPrintMetadata()">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الجهة المالكة / الإدارة</label>
+                    <input type="text" id="meta-authority" value="وزارة الموارد المائية والري - قطاع الري" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 outline-none transition" oninput="syncPrintMetadata()">
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. بطاقات الملخص الهندسي التراكمي (Live Summary KPIs) -->
+        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            <!-- إجمالي الحفر -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-amber-700 mb-2">
+                    <span class="text-xs font-bold">أعمال الحفر</span>
+                    <div class="p-1.5 bg-amber-50 rounded-lg"><i data-lucide="shovel" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-excavation" class="text-xl sm:text-2xl font-extrabold text-slate-900">0.00</div>
+                    <div class="text-xs text-slate-500 font-medium">متر مكعب (م³)</div>
+                </div>
+            </div>
+
+            <!-- إجمالي الردم والإحلال -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-orange-700 mb-2">
+                    <span class="text-xs font-bold">الردم والإحلال</span>
+                    <div class="p-1.5 bg-orange-50 rounded-lg"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-backfill" class="text-xl sm:text-2xl font-extrabold text-slate-900">0.00</div>
+                    <div class="text-xs text-slate-500 font-medium">متر مكعب (م³)</div>
+                </div>
+            </div>
+
+            <!-- الخرسانة العادية -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-700 mb-2">
+                    <span class="text-xs font-bold">خرسانة عادية (PC)</span>
+                    <div class="p-1.5 bg-slate-100 rounded-lg"><i data-lucide="box" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-pc" class="text-xl sm:text-2xl font-extrabold text-slate-900">0.00</div>
+                    <div class="text-xs text-slate-500 font-medium">متر مكعب (م³)</div>
+                </div>
+            </div>
+
+            <!-- الخرسانة المسلحة -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-blue-700 mb-2">
+                    <span class="text-xs font-bold">خرسانة مسلحة (RC)</span>
+                    <div class="p-1.5 bg-blue-50 rounded-lg"><i data-lucide="grid" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-rc" class="text-xl sm:text-2xl font-extrabold text-slate-900">0.00</div>
+                    <div class="text-xs text-slate-500 font-medium">متر مكعب (م³)</div>
+                </div>
+            </div>
+
+            <!-- تقدير حديد التسليح -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-indigo-700 mb-2">
+                    <span class="text-xs font-bold">حديد التسليح التقديري</span>
+                    <div class="p-1.5 bg-indigo-50 rounded-lg"><i data-lucide="cpu" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-steel" class="text-xl sm:text-2xl font-extrabold text-indigo-900">0.000</div>
+                    <div class="text-xs text-slate-500 font-medium">طن متري (Ton)</div>
+                </div>
+            </div>
+
+            <!-- التكلفة التقديرية الإجمالية -->
+            <div class="bg-gradient-to-br from-navy-800 to-teal-800 text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-teal-200 mb-2">
+                    <span class="text-xs font-bold">إجمالي المقايسة</span>
+                    <div class="p-1.5 bg-white/10 rounded-lg"><i data-lucide="banknote" class="w-4 h-4"></i></div>
+                </div>
+                <div>
+                    <div id="kpi-cost" class="text-lg sm:text-xl font-extrabold tracking-tight">0</div>
+                    <div class="text-xs text-teal-200 font-medium">جنيه مصري (EGP)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. الحاسبة الهندسية وقوالب المنشآت المائية -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+            
+            <!-- العمود الأيمن: الحاسبة التفاعلية (8 أعمدة) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="bg-teal-50 text-teal-700 p-2 rounded-xl">
+                            <i data-lucide="calculator" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 id="form-mode-title" class="text-lg font-bold text-slate-900">حاسبة حصر البنود الهندسية</h2>
+                            <p class="text-xs text-slate-500">اختر نوع المنشأ المائي أو العنصر الإنشائي لتعبئة البيانات وحساب الكمية فوراً</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="resetForm()" class="self-start sm:self-auto text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+                        تصفير الحقول
+                    </button>
+                </div>
+
+                <!-- أزرار اختيار قالب المنشأ المائي -->
+                <div class="mb-5">
+                    <label class="block text-xs font-bold text-slate-700 mb-2">1. اختر نوع المنشأ المائي (قوالب العناصر الجاهزة):</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="structure-templates">
+                        <button type="button" data-struct="regulator" onclick="selectStructure('regulator')" class="struct-btn active flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-teal-600 bg-teal-50/70 text-teal-900 text-xs font-bold transition">
+                            <i data-lucide="columns" class="w-5 h-5 mb-1 text-teal-600"></i>
+                            <span>قنطرة حجز / فم</span>
+                        </button>
+                        <button type="button" data-struct="culvert" onclick="selectStructure('culvert')" class="struct-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 text-slate-700 text-xs font-bold transition">
+                            <i data-lucide="square-stack" class="w-5 h-5 mb-1 text-slate-500"></i>
+                            <span>بربخ صندوقي/أنبوبي</span>
+                        </button>
+                        <button type="button" data-struct="weir" onclick="selectStructure('weir')" class="struct-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 text-slate-700 text-xs font-bold transition">
+                            <i data-lucide="trending-down" class="w-5 h-5 mb-1 text-slate-500"></i>
+                            <span>هدار / مصب</span>
+                        </button>
+                        <button type="button" data-struct="canal" onclick="selectStructure('canal')" class="struct-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 text-slate-700 text-xs font-bold transition">
+                            <i data-lucide="git-commit" class="w-5 h-5 mb-1 text-slate-500"></i>
+                            <span>تأهيل وتبطين ترع</span>
+                        </button>
+                        <button type="button" data-struct="custom" onclick="selectStructure('custom')" class="struct-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 text-slate-700 text-xs font-bold transition">
+                            <i data-lucide="sliders" class="w-5 h-5 mb-1 text-slate-500"></i>
+                            <span>بند حر / مخصص</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- اختيار العنصر الإنشائي السريع وتصنيف البند -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">2. العنصر الإنشائي للمنشأ (قائمة مساعدة)</label>
+                        <select id="element-preset" onchange="applyElementPreset()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:border-teal-600 focus:bg-white outline-none transition">
+                            <!-- يتم تعبئتها ديناميكياً -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">3. تصنيف البند في المقايسة</label>
+                        <select id="item-category" onchange="handleCategoryChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:border-teal-600 outline-none transition">
+                            <option value="excavation">أعمال الحفر والأتربة (م³)</option>
+                            <option value="backfill">أعمال الردم والإحلال (م³)</option>
+                            <option value="pc">الخرسانة العادية للفرشات والتبطين (م³)</option>
+                            <option value="rc">الخرسانة المسلحة للهياكل والحوائط (م³)</option>
+                            <option value="riprap">أعمال المباني بالدبش والتكاسي (م³ / م²)</option>
+                            <option value="insulation">أعمال العزل البيتوميني والرطوبة (م²)</option>
+                            <option value="steel_gates">الأعمال المعدنية والبوابات والشبك (عدد / طن)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- وصف البند التفصيلي والوحدة -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">بيان الأعمال (وصف البند كما يظهر في المقايسة)</label>
+                        <input type="text" id="item-description" placeholder="مثال: خرسانة مسلحة لأكتاف القنطرة (Abutments) جهد 300 كجم/سم2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">وحدة القياس</label>
+                        <select id="item-unit" onchange="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-teal-800 bg-teal-50/40 focus:border-teal-600 outline-none">
+                            <option value="م³">م³ (متر مكعب)</option>
+                            <option value="م²">م² (متر مربع)</option>
+                            <option value="م.ط">م.ط (متر طولي)</option>
+                            <option value="طن">طن</option>
+                            <option value="عدد">عدد / مقطوعية</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- خيار حفر بميول جانبية (يظهر فقط لبنود الحفر) -->
+                <div id="slope-helper-box" class="mb-4 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                            <input type="checkbox" id="use-trapezoidal-slope" onchange="toggleSlopeInputs()" class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4">
+                            <span>تفعيل حساب قطاع حفر شبه منحرف (بميول جانبية Side Slopes Z:1)</span>
+                        </label>
+                        <span class="text-[11px] text-amber-700 font-semibold">المعادلة: L × H × (B + Z×H)</span>
+                    </div>
+                    <div id="slope-inputs" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 mt-2 pt-2 border-t border-amber-200/60">
+                        <div>
+                            <label class="block text-[11px] font-bold text-amber-900 mb-1">ميل الحفر الجانبي (Z أفقي : 1 رأسي)</label>
+                            <input type="number" id="dim-slope-z" value="1" step="0.25" min="0" oninput="calculateLivePreview()" class="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm">
+                        </div>
+                        <div class="flex items-end">
+                            <p class="text-[11px] text-amber-800 leading-tight">يُستخدم لحساب حفر الترع والمصارف أو حفر أساسات القناطر المفتوحة ذات الميول 1:1 أو 3:2.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الأبعاد الهندسية والعدد والمعاملات -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">العدد (N)</label>
+                        <input type="number" id="dim-count" value="1" step="1" oninput="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-teal-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الطول L (م)</label>
+                        <input type="number" id="dim-length" value="10" step="0.01" min="0" oninput="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-teal-600 outline-none">
+                    </div>
+                    <div>
+                        <label id="label-width" class="block text-xs font-bold text-slate-700 mb-1">العرض B (م)</label>
+                        <input type="number" id="dim-width" value="4" step="0.01" min="0" oninput="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-teal-600 outline-none">
+                    </div>
+                    <div>
+                        <label id="label-height" class="block text-xs font-bold text-slate-700 mb-1">الارتفاع / السمك H (م)</label>
+                        <input type="number" id="dim-height" value="1.5" step="0.01" min="0" oninput="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-teal-600 outline-none">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">إضافة / خصم</label>
+                        <select id="dim-factor" onchange="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm font-bold text-center focus:border-teal-600 outline-none">
+                            <option value="1">+ إضافة (100%)</option>
+                            <option value="-1">- خصم (-100%)</option>
+                            <option value="0.5">× 0.5 (مثلث/ميل)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- معامل حديد التسليح (يظهر للخرسانة المسلحة) + سعر الوحدة + ملاحظة البند -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <div id="steel-ratio-box" class="hidden">
+                        <label class="block text-xs font-bold text-indigo-800 mb-1">معدل حديد التسليح (كجم/م³)</label>
+                        <input type="number" id="dim-steel-ratio" value="110" step="5" min="0" oninput="calculateLivePreview()" class="w-full rounded-xl border border-indigo-300 bg-indigo-50/50 px-3 py-2 text-sm font-bold text-indigo-900 focus:border-indigo-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">سعر الوحدة التقديري (ج.م)</label>
+                        <input type="number" id="item-price" value="0" step="10" min="0" oninput="calculateLivePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-teal-600 outline-none">
+                    </div>
+                    <div id="note-container" class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات هندسية / رقم اللوحة</label>
+                        <input type="text" id="item-notes" placeholder="مثال: لوحة رقم (3) - شامل الشدة والدمك" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- شريط المعاينة الفورية وزر الإضافة للمقايسة -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-4 sm:gap-6 w-full sm:w-auto justify-around sm:justify-start">
+                        <div>
+                            <span class="block text-[11px] text-slate-400">الكمية المحسوبة</span>
+                            <span id="preview-qty" class="text-xl font-extrabold text-teal-400">60.00 م³</span>
+                        </div>
+                        <div id="preview-steel-wrap" class="hidden border-r border-slate-700 pr-4">
+                            <span class="block text-[11px] text-slate-400">وزن الحديد التقديري</span>
+                            <span id="preview-steel" class="text-base font-bold text-indigo-300">0.000 طن</span>
+                        </div>
+                        <div class="border-r border-slate-700 pr-4">
+                            <span class="block text-[11px] text-slate-400">الإجمالي التقديري</span>
+                            <span id="preview-total-cost" class="text-base font-bold text-amber-300">0.00 ج.م</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="submit-item-btn" onclick="saveItemToBOQ()" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition transform active:scale-95">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        <span id="submit-btn-text">إضافة البند للمقايسة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- العمود الأيسر: قائمة المراجعة الهندسية وقواعد الحصر في منشآت الري (4 أعمدة) -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex-1">
+                    <div class="flex items-center gap-2 text-navy-800 border-b border-slate-100 pb-3 mb-3">
+                        <i data-lucide="clipboard-check" class="w-5 h-5 text-teal-600"></i>
+                        <h3 class="font-bold text-base">ضوابط الحصر الهندسي (كود الري)</h3>
+                    </div>
+                    <ul class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                        <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="bg-teal-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-[11px]">1</span>
+                            <div>
+                                <strong class="text-slate-800 block">منع التداخل (Junction Overlap):</strong>
+                                عند حصر الأكتاف (Abutments) والبغال (Piers)، يُقاس الارتفاع الصافي من أعلى سطح الفرشة الخرسانية (Raft) لتجنب تكرار الحصر.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="bg-teal-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-[11px]">2</span>
+                            <div>
+                                <strong class="text-slate-800 block">خصم الفتحات والمواسير:</strong>
+                                استخدم معامل الخصم (-1) لخصم حجوم فتحات البرابخ الأنبوبية أو مجاري البوابات (Gate Grooves) وفتحات التصريف من إجمالي الخرسانة.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="bg-teal-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-[11px]">3</span>
+                            <div>
+                                <strong class="text-slate-800 block">الحفر الهندسي والردم حول المنشأ:</strong>
+                                يُقاس الحفر طبقاً للقطاعات التصميمية قبل التنفيذ (أو من منسوب الأرض الطبيعية). أما الردم خلف الحوائط فيُحسب بحجم الفراغ الصافي بعد خصم حجم المنشأ.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="bg-teal-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-[11px]">4</span>
+                            <div>
+                                <strong class="text-slate-800 block">معدلات التسليح الاسترشادية:</strong>
+                                الفرشة المسلحة: 80-100 كجم/م³ • الحوائط الساندة والأكتاف: 100-120 كجم/م³ • البلاطات والكباري العلوية: 130-160 كجم/م³.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/70">
+                            <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <div class="text-amber-900">
+                                <strong>تنبيه تعاقدي:</strong> يتم الحفظ تلقائياً في متصفحك (Local Storage). يُرجى مراجعة اللوحات التنفيذية المعتمدة ومواصفات وزارة الموارد المائية والري قبل الاعتماد النهائي.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. جدول مقايسة وحصر المشروع التفاعلي (Dynamic BOQ Table) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-full-width">
+            <!-- شريط أدوات الجدول والفلترة -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-navy-800 text-white p-2 rounded-xl">
+                        <i data-lucide="table" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">جدول حصر الكميات والمقايسة التفصيلية</h2>
+                        <p class="text-xs text-slate-500">إجمالي البنود المدرجة: <span id="items-count-badge" class="font-bold text-teal-700">0</span> بند</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- فلتر التصنيف -->
+                    <select id="filter-category" onchange="renderBOQTable()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 outline-none focus:border-teal-600">
+                        <option value="all">جميع بنود الأعمال</option>
+                        <option value="excavation">أعمال الحفر</option>
+                        <option value="backfill">أعمال الردم والإحلال</option>
+                        <option value="pc">الخرسانة العادية</option>
+                        <option value="rc">الخرسانة المسلحة</option>
+                        <option value="riprap">الدبش والتكاسي</option>
+                        <option value="insulation">أعمال العزل</option>
+                        <option value="steel_gates">الأعمال المعدنية والبوابات</option>
+                    </select>
+
+                    <button type="button" onclick="confirmClearAll()" class="flex items-center gap-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>مسح الجدول</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- الجدول المتجاوب -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 text-xs font-extrabold border-b border-slate-200">
+                            <th class="py-3.5 px-3 text-center w-12">م</th>
+                            <th class="py-3.5 px-3 min-w-[220px]">بيان الأعمال والتوصيف الهندسي</th>
+                            <th class="py-3.5 px-3 text-center">الوحدة</th>
+                            <th class="py-3.5 px-3 text-center">العدد</th>
+                            <th class="py-3.5 px-3 text-center">طول (L)</th>
+                            <th class="py-3.5 px-3 text-center">عرض (B)</th>
+                            <th class="py-3.5 px-3 text-center">ارتفاع/سمك (H)</th>
+                            <th class="py-3.5 px-3 text-center">الكمية الصافية</th>
+                            <th class="py-3.5 px-3 text-center">حديد تقديري (طن)</th>
+                            <th class="py-3.5 px-3 text-center">فئة السعر</th>
+                            <th class="py-3.5 px-3 text-center">الإجمالي (ج.م)</th>
+                            <th class="py-3.5 px-3 text-center no-print">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="boq-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                        <!-- يتم توليد الصفوف بواسطة JavaScript -->
+                    </tbody>
+                    <tfoot id="boq-table-foot" class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-300 text-xs sm:text-sm">
+                        <!-- ملخص الجدول -->
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- حالة الجدول الفارغ -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-100 text-slate-400 mb-3">
+                    <i data-lucide="folder-open" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-700">لا توجد بنود حصر مضافة حتى الآن</h3>
+                <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">استخدم الحاسبة الهندسية بالأعلى لإضافة بنود الحفر والخرسانات والدبش، أو اضغط على "تحميل مثال تطبيقي" لاستعراض مقايسة قنطرة فم كاملة.</p>
+            </div>
+        </section>
+
+        <!-- تذييل التوقيعات عند الطباعة -->
+        <section class="hidden print-only pt-8 mt-8">
+            <div class="grid grid-cols-3 gap-8 text-center text-sm font-bold">
+                <div>
+                    <p class="mb-10">مهندس المكتب الفني (القائم بالحصر)</p>
+                    <p class="text-slate-500">........................................</p>
+                </div>
+                <div>
+                    <p class="mb-10">مراجعة مهندس العملية / التنفيذ</p>
+                    <p class="text-slate-500">........................................</p>
+                </div>
+                <div>
+                    <p class="mb-10">يعتمد / مدير عام الإدارة</p>
+                    <p class="text-slate-500">........................................</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>منظومة حصر الكميات والمقايسات الهندسية للمنشآت المائية وشبكات الري المصرية</p>
+            <p>جميع الحسابات تخضع للمراجعة الفنية طبقاً للوحات التنفيذية ومواصفات وزارة الموارد المائية والري</p>
+        </div>
+    </footer>
+
+    <!-- المنطق البرمجي للتطبيق (Modular JavaScript) -->
+    <script>
+        // ==========================================
+        // 1. قاعدة بيانات قوالب المنشآت المائية المصرية
+        // ==========================================
+        const STRUCTURE_PRESETS = {
+            regulator: {
+                name: 'قنطرة حجز / فم',
+                elements: [
+                    { label: 'حفر أساسات القنطرة (بميول جانبية)', cat: 'excavation', unit: 'م³', desc: 'حفر في تربة طينية/رملية لزوم أساسات القنطرة حتى منسوب التأسيس مع النزح', L: 18, B: 8, H: 2.5, N: 1, slope: true, z: 1, price: 65 },
+                    { label: 'فرشة خرسانة عادية (Plain Concrete Apron)', cat: 'pc', unit: 'م³', desc: 'خرسانة عادية أسفل الفرشة المسلحة بسمك 0.40 م محتوى أسمنت 250 كجم/م³', L: 16, B: 7, H: 0.4, N: 1, price: 1850 },
+                    { label: 'فرشة خرسانة مسلحة (RC Raft Floor)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة للفرشة الرئيسية للقنطرة جهد 300 كجم/سم² أسمنت مقاوم للكبريتات', L: 15, B: 6.5, H: 0.8, N: 1, steel: 95, price: 4600 },
+                    { label: 'أكتاف القنطرة (Abutments)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة لأكتاف القنطرة اليمنى واليسرى شاملة مجاري البوابات والعتب', L: 12, B: 0.85, H: 4.2, N: 2, steel: 115, price: 4850 },
+                    { label: 'بغال القنطرة الوسطى (Piers)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة للبغال الوسطى ذات مقدم ومؤخر انسيابي ومجرى بوابات', L: 9.5, B: 0.9, H: 4.2, N: 1, steel: 120, price: 4950 },
+                    { label: 'حوائط جناحية أمامية وخلفية (Wing Walls)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة للحوائط الجناحية المائلة أمام وخلف القنطرة', L: 4.5, B: 0.6, H: 3.5, N: 4, steel: 110, price: 4800 },
+                    { label: 'بلاطة كوبري علوي / مشاية التشغيل', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة لبلاطة المشاية العلوية وحاملات الأوناش', L: 7.5, B: 3.0, H: 0.35, N: 1, steel: 140, price: 5100 },
+                    { label: 'تكاسي دبش حماية أمامية وخلفية (Riprap)', cat: 'riprap', unit: 'م³', desc: 'مباني بالدبش بمونة الأسمنت والرمل لحماية القاع والميول أمام وخلف الفرشة', L: 10, B: 6.5, H: 0.5, N: 2, price: 950 },
+                    { label: 'عزل بيتوميني للأسطح الملامسة للتربة', cat: 'insulation', unit: 'م²', desc: 'دهان وجهين بيتومين مؤكسد على الساخن لظهر الحوائط والأساسات', L: 12, B: 4.2, H: 1, N: 2, price: 95 },
+                    { label: 'توريد وتركيب بوابات حديدية وأوناش رفع', cat: 'steel_gates', unit: 'عدد', desc: 'بوابات حديدية منزلقة بالاطار والمجرى وفتيل الرفع شاملة الدهان الإيبوكسي', L: 1, B: 1, H: 1, N: 2, price: 65000 }
+                ]
+            },
+            culvert: {
+                name: 'بربخ صندوقي / أنبوبي',
+                elements: [
+                    { label: 'حفر مسار البربخ والحوائط الرأسية', cat: 'excavation', unit: 'م³', desc: 'حفر لزوم إنشاء البربخ والحوائط الرأسية حتى المنسوب التصميمي', L: 22, B: 5.5, H: 3.0, N: 1, slope: true, z: 1, price: 65 },
+                    { label: 'فرشة إحلال زلط ورمل مدموكة', cat: 'backfill', unit: 'م³', desc: 'طبقة إحلال من الزلط والرمل المتدرج المدموك على طبقات أسفل البربخ', L: 20, B: 4.5, H: 0.5, N: 1, price: 320 },
+                    { label: 'خرسانة عادية أسفل البربخ', cat: 'pc', unit: 'م³', desc: 'فرشة خرسانة عادية نظافة بسمك 0.30 م أسفل جسم البربخ', L: 20, B: 4.2, H: 0.3, N: 1, price: 1850 },
+                    { label: 'جسم البربخ الصندوقي (Box Barrel - صافي)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة لجسم البربخ الصندوقي (حوائط وأرضية وسقف)', L: 18, B: 3.6, H: 2.8, N: 1, steel: 125, price: 4900 },
+                    { label: 'خصم فراغ فتحة البربخ الداخلية', cat: 'rc', unit: 'م³', desc: 'خصم فراغ الفتحة المائية الداخلية للبربخ الصندوقي', L: 18, B: 2.5, H: 2.0, N: 1, factor: -1, steel: 125, price: 4900 },
+                    { label: 'حوائط رأسية وجناحية (Head & Wing Walls)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة للحوائط الرأسية والجناحية عند المدخل والمخرج', L: 4.0, B: 0.5, H: 3.2, N: 4, steel: 110, price: 4800 },
+                    { label: 'ردم حول وفوق البربخ بنواتج صالحة', cat: 'backfill', unit: 'م³', desc: 'ردم على طبقات بسمك 25 سم مع الرش والدمك حول وأعلى جسم البربخ', L: 18, B: 5.0, H: 1.5, N: 1, price: 75 },
+                    { label: 'تكاسي دبش عند المدخل والمخرج', cat: 'riprap', unit: 'م³', desc: 'أعمال دبش بالمونة لحماية ميول الجسور عند مدخل ومخرج البربخ', L: 6.0, B: 4.0, H: 0.4, N: 2, price: 950 }
+                ]
+            },
+            weir: {
+                name: 'هدار / مصب',
+                elements: [
+                    { label: 'حفر أساسات الهدار وحوض التهدئة', cat: 'excavation', unit: 'م³', desc: 'حفر للأساسات وحوض التهدئة مع تجفيف المياه الجوفية', L: 14, B: 9.0, H: 2.2, N: 1, slope: false, price: 70 },
+                    { label: 'فرشة خرسانة عادية لحوض التهدئة', cat: 'pc', unit: 'م³', desc: 'خرسانة عادية أسفل فرشة الهدار وحوض التهدئة', L: 13, B: 8.5, H: 0.4, N: 1, price: 1850 },
+                    { label: 'جسم الهدار الرئيسي (Weir Crest)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة لجسم الهدار قطاع شبه منحرف جهد 300 كجم/سم²', L: 8.0, B: 1.6, H: 2.1, N: 1, steel: 90, price: 4700 },
+                    { label: 'فرشة حوض التهدئة المسلحة (Stilling Basin)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة لأرضية حوض التهدئة شاملة عتبة النهاية (End Sill)', L: 9.0, B: 8.0, H: 0.65, N: 1, steel: 100, price: 4650 },
+                    { label: 'حوائط جانبية للهدار (Side Walls)', cat: 'rc', unit: 'م³', desc: 'خرسانة مسلحة للحوائط الجانبية الساندة على جانبي الهدار والحوض', L: 12.5, B: 0.65, H: 3.4, N: 2, steel: 110, price: 4800 },
+                    { label: 'دبش حماية خلف حوض التهدئة', cat: 'riprap', unit: 'م³', desc: 'تكاسي دبش بمونة الأسمنت خلف فرشة الهدار لمقاومة النحر', L: 8.0, B: 8.0, H: 0.5, N: 1, price: 950 }
+                ]
+            },
+            canal: {
+                name: 'تأهيل وتبطين ترع',
+                elements: [
+                    { label: 'تطهير وحفر وتشكيل قطاع الترعة', cat: 'excavation', unit: 'م³', desc: 'أعمال حفر وتطهير وتهذيب القاع والميول الجانبية طبقاً للقطاع التصميمي', L: 500, B: 3.0, H: 0.4, N: 1, slope: true, z: 1.5, price: 45 },
+                    { label: 'ردم وتعلية جسور الترعة بالدمك', cat: 'backfill', unit: 'م³', desc: 'توريد وردم أتربة صالحة لتشكيل وتعلية الجسور مع الدمك على طبقات', L: 500, B: 2.5, H: 0.5, N: 2, price: 85 },
+                    { label: 'دبش على الناشف أسفل التبطين (بسمك 30 سم)', cat: 'riprap', unit: 'م³', desc: 'توريد ورص دبش جيري صلب على الناشف للقاع والميول كطبقة أساس للتبطين', L: 500, B: 7.2, H: 0.3, N: 1, price: 620 },
+                    { label: 'تبطين بالخرسانة العادية للقاع والميول', cat: 'pc', unit: 'م³', desc: 'خرسانة عادية للتبطين بسمك 10 سم محتوى أسمنت 300 كجم/م³ شاملة فواصل التمدد', L: 500, B: 7.2, H: 0.1, N: 1, price: 2150 },
+                    { label: 'تكاسي دبش بالمونة عند المنحنيات والمآخذ', cat: 'riprap', unit: 'م²', desc: 'تكسية بالدبش بالمونة الأسمنتية بسمك 30 سم لحماية الميول عند المنحنيات', L: 60, B: 3.5, H: 1, N: 2, price: 340 }
+                ]
+            },
+            custom: {
+                name: 'بند حر / مخصص',
+                elements: [
+                    { label: 'بند هندسي حر (أدخل الأبعاد والوصف يدوياً)', cat: 'rc', unit: 'م³', desc: '', L: 1, B: 1, H: 1, N: 1, steel: 100, price: 0 }
+                ]
+            }
+        };
+
+        const CATEGORY_LABELS = {
+            excavation: { name: 'أعمال الحفر', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+            backfill: { name: 'الردم والإحلال', badge: 'bg-orange-100 text-orange-800 border-orange-200' },
+            pc: { name: 'خرسانة عادية', badge: 'bg-slate-200 text-slate-800 border-slate-300' },
+            rc: { name: 'خرسانة مسلحة', badge: 'bg-blue-100 text-blue-800 border-blue-200' },
+            riprap: { name: 'دبش وتكاسي', badge: 'bg-stone-200 text-stone-800 border-stone-300' },
+            insulation: { name: 'أعمال العزل', badge: 'bg-purple-100 text-purple-800 border-purple-200' },
+            steel_gates: { name: 'معدنية وبوابات', badge: 'bg-teal-100 text-teal-800 border-teal-200' }
+        };
+
+        // ==========================================
+        // 2. حالة التطبيق (Application State)
+        // ==========================================
+        let boqItems = [];
+        let editingItemId = null;
+        let currentStructure = 'regulator';
+
+        // ==========================================
+        // 3. التهيئة عند تحميل الصفحة
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadFromLocalStorage();
+            selectStructure('regulator');
+            syncPrintMetadata();
+            renderBOQTable();
+            updateKPIs();
+        });
+
+        // ==========================================
+        // 4. إدارة قوالب المنشآت والحاسبة
+        // ==========================================
+        function selectStructure(structKey) {
+            currentStructure = structKey;
+
+            // تحديث مظهر الأزرار
+            document.querySelectorAll('.struct-btn').forEach(btn => {
+                if (btn.dataset.struct === structKey) {
+                    btn.className = 'struct-btn active flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-teal-600 bg-teal-50/70 text-teal-900 text-xs font-bold transition';
+                    btn.querySelector('svg')?.classList.replace('text-slate-500', 'text-teal-600');
+                } else {
+                    btn.className = 'struct-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 hover:border-teal-400 text-slate-700 text-xs font-bold transition';
+                    btn.querySelector('svg')?.classList.replace('text-teal-600', 'text-slate-500');
+                }
+            });
+
+            // تعبئة القائمة المنسدلة للعناصر الإنشائية
+            const presetSelect = document.getElementById('element-preset');
+            const elements = STRUCTURE_PRESETS[structKey].elements;
+            presetSelect.innerHTML = elements.map((el, idx) => `<option value="${idx}">${el.label}</option>`).join('');
+
+            // تطبيق العنصر الأول تلقائياً إذا لم نكن في وضع التعديل
+            if (!editingItemId) {
+                applyElementPreset();
+            }
+        }
+
+        function applyElementPreset() {
+            const idx = document.getElementById('element-preset').value;
+            const preset = STRUCTURE_PRESETS[currentStructure].elements[idx];
+            if (!preset) return;
+
+            document.getElementById('item-category').value = preset.cat;
+            document.getElementById('item-description').value = preset.desc;
+            document.getElementById('item-unit').value = preset.unit;
+            document.getElementById('dim-count').value = preset.N ?? 1;
+            document.getElementById('dim-length').value = preset.L ?? 1;
+            document.getElementById('dim-width').value = preset.B ?? 1;
+            document.getElementById('dim-height').value = preset.H ?? 1;
+            document.getElementById('dim-factor').value = preset.factor ?? 1;
+            document.getElementById('item-price').value = preset.price ?? 0;
+
+            if (preset.steel !== undefined) {
+                document.getElementById('dim-steel-ratio').value = preset.steel;
+            }
+
+            // إعداد خيار الميول الجانبية للحفر
+            const slopeCheckbox = document.getElementById('use-trapezoidal-slope');
+            if (preset.slope) {
+                slopeCheckbox.checked = true;
+                document.getElementById('dim-slope-z').value = preset.z || 1;
+            } else {
+                slopeCheckbox.checked = false;
+            }
+
+            handleCategoryChange();
+            toggleSlopeInputs();
+            calculateLivePreview();
+        }
+
+        function handleCategoryChange() {
+            const cat = document.getElementById('item-category').value;
+            const slopeBox = document.getElementById('slope-helper-box');
+            const steelBox = document.getElementById('steel-ratio-box');
+            const noteContainer = document.getElementById('note-container');
+            const unitSelect = document.getElementById('item-unit');
+
+            // إظهار خيار ميول الحفر فقط لبنود الحفر
+            if (cat === 'excavation') {
+                slopeBox.classList.remove('hidden');
+            } else {
+                slopeBox.classList.add('hidden');
+                document.getElementById('use-trapezoidal-slope').checked = false;
+                toggleSlopeInputs();
+            }
+
+            // إظهار معامل حديد التسليح للخرسانة المسلحة فقط
+            if (cat === 'rc') {
+                steelBox.classList.remove('hidden');
+                noteContainer.classList.remove('sm:col-span-2');
+                noteContainer.classList.add('sm:col-span-1');
+            } else {
+                steelBox.classList.add('hidden');
+                noteContainer.classList.remove('sm:col-span-1');
+                noteContainer.classList.add('sm:col-span-2');
+            }
+
+            // ضبط الوحدة الافتراضية المناسبة إذا لم يغيرها المستخدم يدوياً
+            if (cat === 'insulation' && unitSelect.value === 'م³') {
+                unitSelect.value = 'م²';
+            }
+            calculateLivePreview();
+        }
+
+        function toggleSlopeInputs() {
+            const isChecked = document.getElementById('use-trapezoidal-slope').checked;
+            const slopeInputs = document.getElementById('slope-inputs');
+            const labelWidth = document.getElementById('label-width');
+            if (isChecked) {
+                slopeInputs.classList.remove('hidden');
+                slopeInputs.classList.add('grid');
+                labelWidth.textContent = 'عرض القاع b (م)';
+            } else {
+                slopeInputs.classList.add('hidden');
+                slopeInputs.classList.remove('grid');
+                labelWidth.textContent = 'العرض B (م)';
+            }
+            calculateLivePreview();
+        }
+
+        // حساب الكمية في الوقت الفعلي
+        function getCalculatedValues() {
+            const cat = document.getElementById('item-category').value;
+            const unit = document.getElementById('item-unit').value;
+            const N = parseFloat(document.getElementById('dim-count').value) || 0;
+            const L = parseFloat(document.getElementById('dim-length').value) || 0;
+            const B = parseFloat(document.getElementById('dim-width').value) || 0;
+            const H = parseFloat(document.getElementById('dim-height').value) || 0;
+            const factor = parseFloat(document.getElementById('dim-factor').value) || 1;
+            const price = parseFloat(document.getElementById('item-price').value) || 0;
+            const useSlope = document.getElementById('use-trapezoidal-slope').checked && cat === 'excavation';
+            const Z = parseFloat(document.getElementById('dim-slope-z').value) || 0;
+            const steelRatio = (cat === 'rc') ? (parseFloat(document.getElementById('dim-steel-ratio').value) || 0) : 0;
+
+            let rawQty = 0;
+
+            if (useSlope) {
+                // مساحة قطاع شبه منحرف = H * (B + Z * H)
+                const effectiveWidth = B + (Z * H);
+                rawQty = N * L * effectiveWidth * H;
+            } else if (unit === 'م²') {
+                rawQty = N * L * B;
+            } else if (unit === 'م.ط') {
+                rawQty = N * L;
+            } else if (unit === 'عدد' || unit === 'طن') {
+                rawQty = N * L * B * H;
+            } else {
+                // م³ افتراضياً
+                rawQty = N * L * B * H;
+            }
+
+            const netQty = rawQty * factor;
+            const steelTons = (cat === 'rc') ? (netQty * steelRatio) / 1000 : 0;
+            const totalCost = netQty * price;
+
+            return {
+                N, L, B, H, factor, price, useSlope, Z, steelRatio,
+                netQty, steelTons, totalCost
+            };
+        }
+
+        function calculateLivePreview() {
+            const unit = document.getElementById('item-unit').value;
+            const cat = document.getElementById('item-category').value;
+            const calc = getCalculatedValues();
+
+            document.getElementById('preview-qty').textContent = `${calc.netQty.toFixed(2)} ${unit}`;
+            document.getElementById('preview-total-cost').textContent = `${calc.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+
+            const steelWrap = document.getElementById('preview-steel-wrap');
+            if (cat === 'rc') {
+                steelWrap.classList.remove('hidden');
+                document.getElementById('preview-steel').textContent = `${calc.steelTons.toFixed(3)} طن`;
+            } else {
+                steelWrap.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. إضافة / تعديل / حذف بنود المقايسة
+        // ==========================================
+        function saveItemToBOQ() {
+            const desc = document.getElementById('item-description').value.trim();
+            if (!desc) {
+                showToast('يرجى إدخال بيان الأعمال (وصف البند) قبل الإضافة.', 'error');
+                document.getElementById('item-description').focus();
+                return;
+            }
+
+            const cat = document.getElementById('item-category').value;
+            const unit = document.getElementById('item-unit').value;
+            const notes = document.getElementById('item-notes').value.trim();
+            const calc = getCalculatedValues();
+
+            if (calc.netQty === 0) {
+                showToast('الكمية المحسوبة تساوي صفراً، تأكد من الأبعاد المدخلة.', 'error');
+                return;
+            }
+
+            const itemData = {
+                id: editingItemId || Date.now().toString(),
+                structureType: STRUCTURE_PRESETS[currentStructure].name,
+                category: cat,
+                description: desc,
+                unit: unit,
+                N: calc.N,
+                L: calc.L,
+                B: calc.B,
+                H: calc.H,
+                factor: calc.factor,
+                useSlope: calc.useSlope,
+                Z: calc.Z,
+                steelRatio: calc.steelRatio,
+                steelTons: calc.steelTons,
+                price: calc.price,
+                netQty: calc.netQty,
+                totalCost: calc.totalCost,
+                notes: notes
+            };
+
+            if (editingItemId) {
+                const index = boqItems.findIndex(item => item.id === editingItemId);
+                if (index !== -1) {
+                    boqItems[index] = itemData;
+                    showToast('تم تحديث البند في المقايسة بنجاح.', 'success');
+                }
+                editingItemId = null;
+                document.getElementById('form-mode-title').textContent = 'حاسبة حصر البنود الهندسية';
+                document.getElementById('submit-btn-text').textContent = 'إضافة البند للمقايسة';
+            } else {
+                boqItems.push(itemData);
+                showToast('تمت إضافة البند إلى جدول حصر الكميات.', 'success');
+            }
+
+            saveToLocalStorage();
+            renderBOQTable();
+            updateKPIs();
+        }
+
+        function editBOQItem(id) {
+            const item = boqItems.find(i => i.id === id);
+            if (!item) return;
+
+            editingItemId = id;
+            document.getElementById('form-mode-title').textContent = 'تعديل بند حصر قائم';
+            document.getElementById('submit-btn-text').textContent = 'حفظ التعديلات';
+
+            document.getElementById('item-category').value = item.category;
+            document.getElementById('item-description').value = item.description;
+            document.getElementById('item-unit').value = item.unit;
+            document.getElementById('dim-count').value = item.N;
+            document.getElementById('dim-length').value = item.L;
+            document.getElementById('dim-width').value = item.B;
+            document.getElementById('dim-height').value = item.H;
+            document.getElementById('dim-factor').value = item.factor;
+            document.getElementById('item-price').value = item.price;
+            document.getElementById('item-notes').value = item.notes || '';
+            document.getElementById('dim-steel-ratio').value = item.steelRatio || 100;
+
+            const slopeCheckbox = document.getElementById('use-trapezoidal-slope');
+            slopeCheckbox.checked = !!item.useSlope;
+            document.getElementById('dim-slope-z').value = item.Z || 1;
+
+            handleCategoryChange();
+            toggleSlopeInputs();
+            calculateLivePreview();
+
+            // التمرير السلس إلى الحاسبة
+            document.getElementById('form-mode-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function deleteBOQItem(id) {
+            showConfirmModal('حذف البند', 'هل أنت متأكد من حذف هذا البند من جدول حصر الكميات؟', () => {
+                boqItems = boqItems.filter(item => item.id !== id);
+                if (editingItemId === id) {
+                    resetForm();
+                }
+                saveToLocalStorage();
+                renderBOQTable();
+                updateKPIs();
+                showToast('تم حذف البند من المقايسة.', 'info');
+            });
+        }
+
+        function resetForm() {
+            editingItemId = null;
+            document.getElementById('form-mode-title').textContent = 'حاسبة حصر البنود الهندسية';
+            document.getElementById('submit-btn-text').textContent = 'إضافة البند للمقايسة';
+            document.getElementById('item-notes').value = '';
+            applyElementPreset();
+        }
+
+        function confirmClearAll() {
+            if (boqItems.length === 0) return;
+            showConfirmModal('مسح جميع البنود', 'سيتم حذف كافة البنود المدرجة في مقايسة المشروع الحالية. هل تريد المتابعة؟', () => {
+                boqItems = [];
+                resetForm();
+                saveToLocalStorage();
+                renderBOQTable();
+                updateKPIs();
+                showToast('تم تفريغ جدول حصر الكميات.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 6. عرض الجدول وتحديث الملخصات (KPIs)
+        // ==========================================
+        function renderBOQTable() {
+            const tbody = document.getElementById('boq-table-body');
+            const tfoot = document.getElementById('boq-table-foot');
+            const emptyState = document.getElementById('empty-state');
+            const filterCat = document.getElementById('filter-category').value;
+
+            const filteredItems = filterCat === 'all'
+                ? boqItems
+                : boqItems.filter(item => item.category === filterCat);
+
+            document.getElementById('items-count-badge').textContent = filteredItems.length;
+
+            if (filteredItems.length === 0) {
+                tbody.innerHTML = '';
+                tfoot.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            let totalFilteredCost = 0;
+            let totalFilteredSteel = 0;
+
+            tbody.innerHTML = filteredItems.map((item, idx) => {
+                totalFilteredCost += item.totalCost;
+                totalFilteredSteel += item.steelTons;
+
+                const catInfo = CATEGORY_LABELS[item.category] || { name: item.category, badge: 'bg-slate-100 text-slate-700' };
+                const isDeduction = item.netQty < 0;
+
+                const slopeTag = item.useSlope
+                    ? `<span class="inline-block text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded mr-1">ميل ${item.Z}:1</span>`
+                    : '';
+
+                const factorTag = item.factor === 0.5
+                    ? `<span class="inline-block text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded mr-1">×0.5</span>`
+                    : (isDeduction ? `<span class="inline-block text-[10px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded mr-1">خصم</span>` : '');
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition ${isDeduction ? 'bg-rose-50/30' : ''}">
+                        <td class="py-3 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-3">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1 no-print">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${catInfo.badge}">${catInfo.name}</span>
+                                <span class="text-[10px] text-slate-400 font-semibold">${item.structureType}</span>
+                                ${slopeTag}
+                                ${factorTag}
+                            </div>
+                            <div class="font-bold text-slate-800 leading-snug">${item.description}</div>
+                            ${item.notes ? `<div class="text-[11px] text-slate-500 mt-0.5">ملاحظة: ${item.notes}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-3 text-center font-bold text-slate-700">${item.unit}</td>
+                        <td class="py-3 px-3 text-center font-mono">${item.N}</td>
+                        <td class="py-3 px-3 text-center font-mono">${item.L.toFixed(2)}</td>
+                        <td class="py-3 px-3 text-center font-mono">${item.unit === 'م.ط' ? '-' : item.B.toFixed(2)}</td>
+                        <td class="py-3 px-3 text-center font-mono">${(item.unit === 'م²' || item.unit === 'م.ط') ? '-' : item.H.toFixed(2)}</td>
+                        <td class="py-3 px-3 text-center font-extrabold font-mono ${isDeduction ? 'text-rose-600' : 'text-teal-800'}">
+                            ${item.netQty.toFixed(2)}
+                        </td>
+                        <td class="py-3 px-3 text-center font-mono text-indigo-700 font-semibold">
+                            ${item.category === 'rc' ? item.steelTons.toFixed(3) : '-'}
+                        </td>
+                        <td class="py-3 px-3 text-center font-mono text-slate-600">
+                            ${item.price > 0 ? item.price.toLocaleString('en-US') : '-'}
+                        </td>
+                        <td class="py-3 px-3 text-center font-extrabold font-mono text-slate-900">
+                            ${item.totalCost !== 0 ? item.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
+                        </td>
+                        <td class="py-3 px-3 text-center no-print">
+                            <div class="flex items-center justify-center gap-1">
+                                <button onclick="editBOQItem('${item.id}')" title="تعديل البند" class="p-1.5 text-slate-500 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteBOQItem('${item.id}')" title="حذف البند" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="8" class="py-3.5 px-4 text-left text-slate-700">إجمالي البنود المعروضة:</td>
+                    <td class="py-3.5 px-3 text-center font-mono text-indigo-800">${totalFilteredSteel.toFixed(3)} طن</td>
+                    <td class="py-3.5 px-3 text-center">-</td>
+                    <td class="py-3.5 px-3 text-center font-mono text-base text-teal-800">${totalFilteredCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م</td>
+                    <td class="no-print"></td>
+                </tr>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function updateKPIs() {
+            let exc = 0, back = 0, pc = 0, rc = 0, steel = 0, cost = 0;
+
+            boqItems.forEach(item => {
+                if (item.category === 'excavation' && item.unit === 'م³') exc += item.netQty;
+                if (item.category === 'backfill' && item.unit === 'م³') back += item.netQty;
+                if (item.category === 'pc' && item.unit === 'م³') pc += item.netQty;
+                if (item.category === 'rc' && item.unit === 'م³') {
+                    rc += item.netQty;
+                    steel += item.steelTons;
+                }
+                cost += item.totalCost;
+            });
+
+            document.getElementById('kpi-excavation').textContent = exc.toFixed(2);
+            document.getElementById('kpi-backfill').textContent = back.toFixed(2);
+            document.getElementById('kpi-pc').textContent = pc.toFixed(2);
+            document.getElementById('kpi-rc').textContent = rc.toFixed(2);
+            document.getElementById('kpi-steel').textContent = steel.toFixed(3);
+            document.getElementById('kpi-cost').textContent = cost.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        }
+
+        // ==========================================
+        // 7. مثال تطبيقي جاهز (قنطرة فم مصرية متكاملة)
+        // ==========================================
+        function loadDemoProject() {
+            const applyDemo = () => {
+                document.getElementById('meta-project').value = 'عملية إحلال وتجديد قنطرة فم ترعة الساحل (فتحتين × 3.00 م)';
+                document.getElementById('meta-canal').value = 'ترعة الساحل الآخذة من الرياح التوفيقي';
+                document.getElementById('meta-kilo').value = 'كم 0.050 (الفم)';
+                document.getElementById('meta-authority').value = 'وزارة الموارد المائية والري - الإدارة العامة لري القليوبية';
+
+                boqItems = [
+                    {
+                        id: 'demo-1', structureType: 'قنطرة حجز / فم', category: 'excavation',
+                        description: 'حفر في تربة طينية متماسكة لزوم أساسات القنطرة بميول جانبية 1:1 شاملة النزح السطحي',
+                        unit: 'م³', N: 1, L: 20.0, B: 9.5, H: 2.8, factor: 1, useSlope: true, Z: 1,
+                        steelRatio: 0, steelTons: 0, price: 65,
+                        netQty: 1 * 20.0 * (9.5 + 1 * 2.8) * 2.8,
+                        totalCost: (1 * 20.0 * (9.5 + 1 * 2.8) * 2.8) * 65,
+                        notes: 'لوحة رقم (1) - منسوب التأسيس (-2.80)'
+                    },
+                    {
+                        id: 'demo-2', structureType: 'قنطرة حجز / فم', category: 'pc',
+                        description: 'خرسانة عادية أسفل الفرشة المسلحة بسمك 0.40 م محتوى أسمنت 250 كجم/م³ مقاوم للكبريتات',
+                        unit: 'م³', N: 1, L: 18.5, B: 8.8, H: 0.4, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 0, steelTons: 0, price: 1850,
+                        netQty: 65.12, totalCost: 65.12 * 1850,
+                        notes: 'رفرفة 0.40 م من جميع الجهات'
+                    },
+                    {
+                        id: 'demo-3', structureType: 'قنطرة حجز / فم', category: 'rc',
+                        description: 'خرسانة مسلحة للفرشة الرئيسية للقنطرة (Raft) جهد 300 كجم/سم² أسمنت مقاوم للكبريتات',
+                        unit: 'م³', N: 1, L: 17.7, B: 8.0, H: 0.85, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 95, steelTons: (120.36 * 95) / 1000, price: 4650,
+                        netQty: 120.36, totalCost: 120.36 * 4650,
+                        notes: 'تسليح سفلي وعلوي طبقاً للوحة (2)'
+                    },
+                    {
+                        id: 'demo-4', structureType: 'قنطرة حجز / فم', category: 'rc',
+                        description: 'خرسانة مسلحة لأكتاف القنطرة اليمنى واليسرى (Abutments) أعلى سطح الفرشة',
+                        unit: 'م³', N: 2, L: 13.5, B: 0.85, H: 4.4, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 115, steelTons: (100.98 * 115) / 1000, price: 4850,
+                        netQty: 100.98, totalCost: 100.98 * 4850,
+                        notes: 'صافي الارتفاع من ظهر الفرشة'
+                    },
+                    {
+                        id: 'demo-5', structureType: 'قنطرة حجز / فم', category: 'rc',
+                        description: 'خرسانة مسلحة للبغلة الوسطى (Central Pier) بمقدم ومؤخر نصف دائري',
+                        unit: 'م³', N: 1, L: 11.0, B: 1.0, H: 4.4, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 120, steelTons: (48.40 * 120) / 1000, price: 4950,
+                        netQty: 48.40, totalCost: 48.40 * 4950,
+                        notes: 'شاملة مجاري البوابات'
+                    },
+                    {
+                        id: 'demo-6', structureType: 'قنطرة حجز / فم', category: 'rc',
+                        description: 'خرسانة مسلحة للحوائط الجناحية المائلة أمام وخلف القنطرة (Wing Walls)',
+                        unit: 'م³', N: 4, L: 4.5, B: 0.6, H: 3.6, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 110, steelTons: (38.88 * 110) / 1000, price: 4800,
+                        netQty: 38.88, totalCost: 38.88 * 4800,
+                        notes: 'لوحة رقم (3)'
+                    },
+                    {
+                        id: 'demo-7', structureType: 'قنطرة حجز / فم', category: 'rc',
+                        description: 'خرسانة مسلحة لبلاطة الكوبري العلوي ومشاية التشغيل حمولة 60 طن',
+                        unit: 'م³', N: 1, L: 8.7, B: 4.2, H: 0.4, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 145, steelTons: (14.62 * 145) / 1000, price: 5150,
+                        netQty: 14.62, totalCost: 14.62 * 5150,
+                        notes: 'شاملة الدرابزين المعدني'
+                    },
+                    {
+                        id: 'demo-8', structureType: 'قنطرة حجز / فم', category: 'riprap',
+                        description: 'تكاسي دبش بمونة الأسمنت والرمل بسمك 0.50 م لحماية القاع والميول أمام وخلف القنطرة',
+                        unit: 'م³', N: 2, L: 10.0, B: 8.0, H: 0.5, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 0, steelTons: 0, price: 950,
+                        netQty: 80.00, totalCost: 80.00 * 950,
+                        notes: 'مونة 350 كجم أسمنت/م³ رمل'
+                    },
+                    {
+                        id: 'demo-9', structureType: 'قنطرة حجز / فم', category: 'steel_gates',
+                        description: 'توريد وتركيب بوابات حديدية منزلقة (3.00 × 3.20 م) بالفتيل والونش اليدوي/الكهربائي',
+                        unit: 'عدد', N: 2, L: 1, B: 1, H: 1, factor: 1, useSlope: false, Z: 0,
+                        steelRatio: 0, steelTons: 0, price: 85000,
+                        netQty: 2, totalCost: 170000,
+                        notes: 'طبقا لمواصفات الميكانيكا والكهرباء'
+                    }
+                ];
+
+                syncPrintMetadata();
+                saveToLocalStorage();
+                renderBOQTable();
+                updateKPIs();
+                showToast('تم تحميل مقايسة نموذجية متكاملة لقنطرة فم فتحتين.', 'success');
+            };
+
+            if (boqItems.length > 0) {
+                showConfirmModal('تحميل المثال التطبيقي', 'سيتم استبدال البنود الحالية بمثال مقايسة قنطرة فم متكاملة. هل تريد المتابعة؟', applyDemo);
+            } else {
+                applyDemo();
+            }
+        }
+
+        // ==========================================
+        // 8. التصدير إلى Excel (CSV UTF-8 BOM) والطباعة
+        // ==========================================
+        function exportToCSV() {
+            if (boqItems.length === 0) {
+                showToast('لا توجد بنود في الجدول لتصديرها.', 'error');
+                return;
+            }
+
+            const projectName = document.getElementById('meta-project').value || 'مقايسة منشأ مائي';
+            const canalName = document.getElementById('meta-canal').value || '-';
+            const kilo = document.getElementById('meta-kilo').value || '-';
+
+            let csvContent = '\uFEFF'; // UTF-8 BOM لدعم اللغة العربية في Excel
+            csvContent += `المشروع,${projectName}\n`;
+            csvContent += `المجرى المائي,${canalName},الموقع,${kilo}\n\n`;
+            csvContent += 'م,المنشأ,التصنيف,بيان الأعمال,الوحدة,العدد,الطول (L),العرض (B),الارتفاع/السمك (H),معامل/ميل,الكمية الصافية,حديد التسليح التقديري (طن),فئة السعر (ج.م),الإجمالي (ج.م),ملاحظات\n';
+
+            boqItems.forEach((item, idx) => {
+                const catName = CATEGORY_LABELS[item.category]?.name || item.category;
+                const slopeOrFactor = item.useSlope ? `ميل ${item.Z}:1` : (item.factor !== 1 ? `معامل ${item.factor}` : 'عادي');
+                const row = [
+                    idx + 1,
+                    `"${item.structureType}"`,
+                    `"${catName}"`,
+                    `"${item.description.replace(/"/g, '""')}"`,
+                    item.unit,
+                    item.N,
+                    item.L,
+                    item.B,
+                    item.H,
+                    `"${slopeOrFactor}"`,
+                    item.netQty.toFixed(2),
+                    item.category === 'rc' ? item.steelTons.toFixed(3) : '0',
+                    item.price,
+                    item.totalCost.toFixed(2),
+                    `"${(item.notes || '').replace(/"/g, '""')}"`
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `حصر_كميات_${projectName.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('تم تصدير ملف Excel (CSV) بنجاح.', 'success');
+        }
+
+        function syncPrintMetadata() {
+            const project = document.getElementById('meta-project').value || 'غير محدد';
+            const canal = document.getElementById('meta-canal').value || 'غير محدد';
+            const kilo = document.getElementById('meta-kilo').value || 'غير محدد';
+            const auth = document.getElementById('meta-authority').value || 'وزارة الموارد المائية والري';
+            const today = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            document.getElementById('print-project-name').textContent = `المشروع: ${project}`;
+            document.getElementById('print-canal').textContent = `المجرى المائي: ${canal}`;
+            document.getElementById('print-kilo').textContent = `الموقع (الكيلو): ${kilo}`;
+            document.getElementById('print-authority').textContent = auth;
+            document.getElementById('print-date').textContent = `تاريخ الطباعة: ${today}`;
+        }
+
+        // ==========================================
+        // 9. التخزين المحلي والإشعارات المخصصة
+        // ==========================================
+        function saveToLocalStorage() {
+            try {
+                const payload = {
+                    meta: {
+                        project: document.getElementById('meta-project').value,
+                        canal: document.getElementById('meta-canal').value,
+                        kilo: document.getElementById('meta-kilo').value,
+                        authority: document.getElementById('meta-authority').value
+                    },
+                    items: boqItems
+                };
+                localStorage.setItem('egypt_irrigation_boq_v1', JSON.stringify(payload));
+            } catch (e) {
+                console.warn('تعذر الحفظ المحلي:', e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem('egypt_irrigation_boq_v1');
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (data.meta) {
+                    document.getElementById('meta-project').value = data.meta.project || '';
+                    document.getElementById('meta-canal').value = data.meta.canal || '';
+                    document.getElementById('meta-kilo').value = data.meta.kilo || '';
+                    document.getElementById('meta-authority').value = data.meta.authority || 'وزارة الموارد المائية والري - قطاع الري';
+                }
+                if (Array.isArray(data.items)) {
+                    boqItems = data.items;
+                }
+            } catch (e) {
+                console.warn('تعذر استرجاع البيانات المحلية:', e);
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-teal-900 text-white border-teal-600',
+                error: 'bg-rose-900 text-white border-rose-600',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+            toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-bold transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('confirm-cancel').onclick = cleanup;
+            document.getElementById('confirm-ok').onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+    </script>
+</body>
+</html>
